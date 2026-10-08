@@ -1,0 +1,122 @@
+@using webhook.sample.Components.Models
+<div class="schema-node">
+    <div class="schema-row">
+        @if (IsProperty)
+        {
+            <span class="schema-quote" aria-hidden="true">&quot;</span>
+            <input class="schema-name" aria-label="Назва поля" placeholder="Назва поля" value="@Node.Name"
+                   @oninput="RenameAsync"/>
+            <span class="schema-quote" aria-hidden="true">&quot; :</span>
+        }
+        else
+        {
+            <span class="schema-node-label">@(IsItem ? "Елемент списку" : "Корінь JSON")</span>
+        }
+        <select class="schema-type"
+                aria-label="Тип @(IsProperty ? Node.Name : IsItem ? "елемента списку" : "кореня JSON")"
+                value="@Node.Type" @onchange="ChangeTypeAsync">
+            <option value="any">Будь-який тип</option>
+            <option value="string">string · Текст</option>
+            <option value="number">number · Число</option>
+            <option value="integer">integer · Ціле число</option>
+            <option value="boolean">boolean · Так / ні</option>
+            <option value="object">{ } object · Об’єкт</option>
+            <option value="array">[ ] array · Список</option>
+            <option value="null">null · Порожнє значення</option>
+        </select>
+        @if (Node.Type is not ("any" or "null"))
+        {
+            <label class="schema-required"><input type="checkbox" @bind="Node.Nullable"
+                                                  @bind:after="Changed.InvokeAsync"/> Дозволити null</label>
+        }
+        @if (IsProperty)
+        {
+            <label class="schema-required"><input type="checkbox" checked="@Node.Required"
+                                                  @onchange="ToggleRequiredAsync"/> Required</label>
+            <button type="button" class="schema-remove" aria-label="Видалити поле @Node.Name" title="Видалити поле"
+                    @onclick="() => Removed.InvokeAsync()">×
+            </button>
+        }
+    </div>
+    @if (!IsProperty && !IsItem && Node.Type == "any")
+    {
+        <button type="button" class="schema-add schema-start" @onclick="StartObjectAsync"><span
+                    aria-hidden="true">＋</span> Додати поле
+        </button>
+    }
+    @if (Node.Type is "object" or "array")
+    {
+        <div class="schema-bracket" aria-hidden="true">@(Node.Type == "object" ? "{" : "[")</div>
+        <div class="schema-children">
+            @if (Node.Type == "object")
+            {
+                @foreach (var property in Node.Properties)
+                {
+                    <SchemaNodeEditor @key="property" Node="property" IsProperty="true" Changed="Changed"
+                                      Removed="() => RemovePropertyAsync(property)"/>
+                }
+
+                @if (Node.Properties.Count == 0)
+                {
+                    <p class="schema-empty">Об’єкт ще не має полів</p>
+                }
+
+                <button type="button" class="schema-add" @onclick="AddPropertyAsync"><span aria-hidden="true">＋</span>
+                    Додати поле
+                </button>
+            }
+            else if (Node.Item is not null)
+            {
+                <SchemaNodeEditor @key="Node.Item" Node="Node.Item" IsItem="true" Changed="Changed"/>
+                <p class="schema-array-note">Ця структура застосовується до кожного елемента списку.</p>
+            }
+        </div>
+        <div class="schema-bracket" aria-hidden="true">@(Node.Type == "object" ? "}" : "]")</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RequestSchemaNode Node { get; set; } = default!;
+    [Parameter] public bool IsProperty { get; set; }
+    [Parameter] public bool IsItem { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public EventCallback Removed { get; set; }
+
+    private async Task RenameAsync(ChangeEventArgs e)
+    {
+        Node.Name = e.Value?.ToString() ?? "";
+        await Changed.InvokeAsync();
+    }
+
+    private async Task ChangeTypeAsync(ChangeEventArgs e)
+    {
+        Node.ChangeType(e.Value?.ToString() ?? "any");
+        await Changed.InvokeAsync();
+    }
+
+    private async Task ToggleRequiredAsync(ChangeEventArgs e)
+    {
+        Node.Required = e.Value is true;
+        await Changed.InvokeAsync();
+    }
+
+    private async Task AddPropertyAsync()
+    {
+        Node.AddProperty();
+        await Changed.InvokeAsync();
+    }
+
+    private async Task StartObjectAsync()
+    {
+        Node.ChangeType("object");
+        Node.AddProperty();
+        await Changed.InvokeAsync();
+    }
+
+    private async Task RemovePropertyAsync(RequestSchemaNode property)
+    {
+        Node.Properties.Remove(property);
+        await Changed.InvokeAsync();
+    }
+
+}

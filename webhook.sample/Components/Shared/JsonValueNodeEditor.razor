@@ -1,0 +1,112 @@
+@using webhook.sample.Components.Models
+<div class="schema-node">
+    <div class="schema-row value-row">
+        @if (IsProperty)
+        {
+            <span class="schema-quote" aria-hidden="true">&quot;</span>
+            <input class="schema-name" aria-label="Назва поля відповіді" placeholder="Назва поля" value="@Node.Name"
+                   @oninput="RenameAsync"/>
+            <span class="schema-quote" aria-hidden="true">&quot; :</span>
+        }
+        else
+        {
+            <span class="schema-node-label">@(Index is null ? "Корінь JSON" : $"Елемент [{Index}]")</span>
+        }
+        <select class="schema-type"
+                aria-label="Тип значення @(IsProperty ? Node.Name : Index is null ? "кореня відповіді" : $"елемента [{Index}]")"
+                value="@Node.Type" @onchange="ChangeTypeAsync">
+            <option value="string">string · Текст</option>
+            <option value="number">number · Число</option>
+            <option value="boolean">boolean · Так / ні</option>
+            <option value="null">null · Порожнє значення</option>
+            <option value="object">{ } object · Об’єкт</option>
+            <option value="array">[ ] array · Список</option>
+        </select>
+        @if (Node.Type is "string" or "number")
+        {
+            <input class="schema-value" aria-label="Значення @(IsProperty ? Node.Name : "відповіді")"
+                   inputmode="@(Node.Type == "number" ? "decimal" : "text")"
+                   placeholder="@(Node.Type == "number" ? "0" : "Значення тексту")" value="@Node.Text"
+                   @oninput="SetValueAsync"/>
+        }
+        else if (Node.Type == "boolean")
+        {
+            <select class="schema-value" aria-label="Значення @(IsProperty ? Node.Name : "відповіді")"
+                    value="@Node.Text" @onchange="SetValueAsync">
+                <option value="true">true · Так</option>
+                <option value="false">false · Ні</option>
+            </select>
+        }
+        else if (Node.Type == "null")
+        {
+            <span class="schema-null">null</span>
+        }
+        @if (IsProperty || Index is not null)
+        {
+            <button type="button" class="schema-remove"
+                    aria-label="Видалити @(IsProperty ? "поле " + Node.Name : $"елемент [{Index}]")" title="Видалити"
+                    @onclick="() => Removed.InvokeAsync()">×
+            </button>
+        }
+    </div>
+    @if (Node.Type is "object" or "array")
+    {
+        <div class="schema-bracket" aria-hidden="true">@(Node.Type == "object" ? "{" : "[")</div>
+        <div class="schema-children">
+            @for (var i = 0; i < Node.Children.Count; i++)
+            {
+                var index = i;
+                var child = Node.Children[index];
+                <JsonValueNodeEditor @key="child" Node="child" IsProperty="@(Node.Type == "object")"
+                                     Index="@(Node.Type == "array" ? index : (int?)null)" Changed="Changed"
+                                     Removed="() => RemoveChildAsync(child)"/>
+            }
+            @if (Node.Children.Count == 0)
+            {
+                <p class="schema-empty">@(Node.Type == "object" ? "Об’єкт ще не має полів" : "Список ще не має елементів")</p>
+            }
+            <button type="button" class="schema-add" @onclick="AddChildAsync"><span
+                        aria-hidden="true">＋</span> @(Node.Type == "object" ? "Додати поле" : "Додати елемент")</button>
+        </div>
+        <div class="schema-bracket" aria-hidden="true">@(Node.Type == "object" ? "}" : "]")</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public JsonValueNode Node { get; set; } = default!;
+    [Parameter] public bool IsProperty { get; set; }
+    [Parameter] public int? Index { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public EventCallback Removed { get; set; }
+
+    private async Task RenameAsync(ChangeEventArgs e)
+    {
+        Node.Name = e.Value?.ToString() ?? "";
+        await Changed.InvokeAsync();
+    }
+
+    private async Task ChangeTypeAsync(ChangeEventArgs e)
+    {
+        Node.ChangeType(e.Value?.ToString() ?? "string");
+        await Changed.InvokeAsync();
+    }
+
+    private async Task SetValueAsync(ChangeEventArgs e)
+    {
+        Node.Text = e.Value?.ToString() ?? "";
+        await Changed.InvokeAsync();
+    }
+
+    private async Task AddChildAsync()
+    {
+        Node.AddChild();
+        await Changed.InvokeAsync();
+    }
+
+    private async Task RemoveChildAsync(JsonValueNode child)
+    {
+        Node.Children.Remove(child);
+        await Changed.InvokeAsync();
+    }
+
+}

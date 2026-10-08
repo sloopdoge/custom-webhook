@@ -1,8 +1,21 @@
 <div class="field-rule">
     <div class="rule-fields">
         <div><label for="@($"field-{Rule.Id}")">Поле</label>
-            <InputText id="@($"field-{Rule.Id}")" @bind-Value="Rule.Field" @bind-Value:after="Changed.InvokeAsync"
-                       placeholder="user_code"/>
+            <InputSelect id="@($"field-{Rule.Id}")" @bind-Value="Rule.Field" @bind-Value:after="Changed.InvokeAsync">
+                <option value="">Оберіть поле зі схеми</option>
+                @if (!string.IsNullOrEmpty(Rule.Field) && !Fields.Any(field => field.Name == Rule.Field))
+                {
+                    <option value="@Rule.Field" disabled>@Rule.Field · немає у схемі</option>
+                }
+                @foreach (var field in Fields)
+                {
+                    <option value="@field.Name">@field.Name · @field.Type</option>
+                }
+            </InputSelect>
+            @if (!Fields.Any(field => field.Name == Rule.Field))
+            {
+                <p class="validation-message" role="status">Оберіть наявне поле зі схеми запиту.</p>
+            }
         </div>
         <div><label for="@($"type-{Rule.Id}")">Тип значення</label>
             <InputSelect id="@($"type-{Rule.Id}")" @bind-Value="Rule.IsJson" @bind-Value:after="TypeChangedAsync">

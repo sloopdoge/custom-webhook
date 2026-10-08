@@ -20,6 +20,7 @@ builder.Services.AddDbContext<WebhookDbContext>(options => options.UseSqlite(
 builder.Services.AddScoped<IWebhookConfigurationService, WebhookConfigurationService>();
 builder.Services.AddScoped<IWebhookExecutionService, WebhookExecutionService>();
 builder.Services.AddSingleton<WebhookSchemaValidator>();
+builder.Services.AddSingleton<WebhookRequestLogStore>();
 
 var app = builder.Build();
 
@@ -42,8 +43,6 @@ await using (var scope = app.Services.CreateAsyncScope())
     await database.Database.MigrateAsync();
     await DefaultWebhookSeeder.SeedAsync(database);
 }
-
-app.MapControllers();
 
 app.MapControllers();
 

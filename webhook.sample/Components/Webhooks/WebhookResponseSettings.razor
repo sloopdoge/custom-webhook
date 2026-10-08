@@ -4,10 +4,8 @@
     <InputNumber id="status-code" class="status-input" @bind-Value="Draft.ResponseStatusCode"
                  @bind-Value:after="Changed.InvokeAsync" min="200" max="599"/>
     <p class="help">Від 200 до 599, крім 204, 205 і 304: відповідь має містити JSON.</p>
-    <JsonEditor Id="response-schema" Label="Схема відповіді" @bind-Value="Draft.ResponseSchemaJson"
-                @bind-Value:after="Changed.InvokeAsync" Rows="9"/>
-    <JsonEditor Id="response-body" Label="Тіло відповіді" @bind-Value="Draft.ResponseBodyJson"
-                @bind-Value:after="Changed.InvokeAsync" Rows="6"/>
+    <RequestSchemaEditor Draft="Draft" IsResponse="true" Changed="Changed"/>
+    <ResponseBodyEditor Draft="Draft" Changed="Changed"/>
     @if (ValidationError is not null)
     {
         <p class="validation-message" role="alert">@ValidationError</p>

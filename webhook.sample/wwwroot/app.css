@@ -843,3 +843,234 @@ input:hover, select:hover, textarea:hover {
         transition: none;
     }
 }
+
+.schema-builder {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--input);
+    overflow: hidden;
+}
+
+.schema-builder-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    background: #18243a66;
+}
+
+.schema-builder-heading h3 {
+    margin: 0 0 6px;
+}
+
+.schema-builder-heading p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.schema-builder-badge {
+    color: #9fbaff;
+    border: 1px solid #365184;
+    background: #20365a66;
+    border-radius: 20px;
+    padding: 5px 10px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.schema-tree {
+    padding: 20px;
+    overflow-x: auto;
+}
+
+.schema-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    flex-wrap: wrap;
+}
+
+.schema-row input, .schema-row select {
+    min-height: 36px;
+    font-size: 12px;
+    padding: 8px 10px;
+}
+
+.schema-row .schema-name {
+    flex: 1 1 110px;
+    width: 110px;
+    min-width: 90px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: #b9d5ff;
+}
+
+.schema-row .schema-type {
+    flex: 0 1 190px;
+    width: 190px;
+}
+
+.schema-node-label {
+    flex: 1 1 110px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.schema-quote, .schema-bracket {
+    color: #7591bd;
+    font: 18px ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.schema-bracket {
+    padding: 4px 0;
+}
+
+.schema-children {
+    margin: 0 0 0 8px;
+    padding: 4px 0 4px 18px;
+    border-left: 1px solid #365184;
+    min-width: 240px;
+}
+
+.schema-children > .schema-node + .schema-node {
+    border-top: 1px solid #29364b66;
+}
+
+.schema-row .schema-required {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.schema-row .schema-required input {
+    width: 15px;
+    height: 15px;
+    min-height: 0;
+    padding: 0;
+    accent-color: var(--accent);
+}
+
+.schema-remove {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 6px;
+    font-size: 21px;
+}
+
+.schema-remove:hover {
+    color: #ff91a3;
+    background: #321e2a;
+}
+
+.schema-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #a5c0ff;
+    background: #20365a55;
+    border: 1px dashed #42629a;
+    border-radius: 7px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    font-size: 12px;
+}
+
+.schema-add:hover {
+    background: #29467488;
+    border-color: #88aaff;
+}
+
+.schema-start {
+    margin-top: 12px;
+}
+
+.schema-empty, .schema-array-note {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+    padding: 6px 0;
+}
+
+.schema-builder-footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.schema-footer-divider {
+    padding: 0 8px;
+    color: #526784;
+}
+
+.schema-unavailable {
+    padding: 20px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #f5cd80;
+}
+
+@media (max-width: 680px) {
+    .schema-tree {
+        padding: 12px;
+    }
+
+    .schema-builder-heading {
+        padding: 16px 12px;
+    }
+
+    .schema-children {
+        padding-left: 12px;
+    }
+
+    .schema-row .schema-type {
+        flex: 1 1 150px;
+    }
+
+    .schema-builder-footer {
+        padding: 12px;
+    }
+}
+
+.response-body-builder {
+    margin-top: 24px;
+}
+
+.schema-row .schema-value {
+    flex: 1 1 150px;
+    width: 150px;
+    min-width: 100px;
+    color: #9ce2c5;
+}
+
+.schema-null {
+    flex: 1 1 100px;
+    color: #d8b1ff;
+    font: 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.value-row .schema-name {
+    flex-basis: 120px;
+}
+
+.value-row .schema-type {
+    flex-basis: 160px;
+    width: 160px;
+}

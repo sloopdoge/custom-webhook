@@ -28,9 +28,18 @@ public sealed class WebhookDraft
 
     public List<RuleDraft> Rules { get; set; } = [];
 
-    public WebhookConfiguration ToConfiguration() => new(Name, Path, HttpMethod, IsEnabled,
-        RequestSchemaJson, ResponseSchemaJson, ResponseBodyJson, ResponseStatusCode,
-        Rules.Select(x => x.ToRule()).ToArray());
+    public WebhookConfiguration ToConfiguration()
+    {
+        var fields = RequestSchemaField.FromSchema(RequestSchemaJson);
+        foreach (var rule in Rules)
+            if (!fields.Any(field => field.Name == rule.Field))
+                throw new ArgumentException(
+                    $"Поле '{rule.Field}' у правилі відсутнє у схемі запиту. Виберіть наявне поле або приберіть правило.");
+
+        return new(Name, Path, HttpMethod, IsEnabled,
+            RequestSchemaJson, ResponseSchemaJson, ResponseBodyJson, ResponseStatusCode,
+            Rules.Select(x => x.ToRule()).ToArray());
+    }
 
     public static WebhookDraft From(WebhookConfiguration c) => new()
     {

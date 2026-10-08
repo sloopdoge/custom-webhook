@@ -1,0 +1,107 @@
+@using System.Text.Json
+@using webhook.sample.Components.Models
+@implements IDisposable
+
+<div class="schema-builder">
+    <div class="schema-builder-heading">
+        <div><h3>@(IsResponse ? "Схема відповіді" : "Схема запиту")</h3>
+            <p>Опишіть структуру JSON за допомогою полів і типів.</p></div>
+        <span class="schema-builder-badge">Візуальний конструктор</span>
+    </div>
+    @if (root is not null)
+    {
+        <div class="schema-tree">
+            <SchemaNodeEditor Node="root" Changed="UpdateAsync"/>
+        </div>
+    }
+    else
+    {
+        <div class="schema-unavailable" role="status">
+            <p>Наявна схема використовує можливості, які конструктор поки не підтримує. Вона збережена без змін.</p>
+            <p class="help">@parseError</p>
+        </div>
+    }
+    <div class="schema-builder-footer">
+        <span>Required — поле обов’язкове; null — значення поля.</span><span>{ } Об’єкт <span
+                    class="schema-footer-divider">/</span> [ ] Список</span></div>
+</div>
+@if (IsResponse)
+{
+    <ValidationMessage For="() => Draft.ResponseSchemaJson"/>
+}
+else
+{
+    <ValidationMessage For="() => Draft.RequestSchemaJson"/>
+}
+<p class="help">Для списку налаштуйте один елемент — його структура перевірятиметься для всіх значень. Зміна типу очищає
+    вкладені поля та обмеження попереднього типу.</p>
+
+@code {
+    [Parameter, EditorRequired] public WebhookDraft Draft { get; set; } = default!;
+    [Parameter] public EventCallback Changed { get; set; }
+    [Parameter] public bool IsResponse { get; set; }
+    [CascadingParameter] private EditContext? Context { get; set; }
+    private RequestSchemaNode? root;
+    private WebhookDraft? previousDraft;
+    private EditContext? subscribedContext;
+    private ValidationMessageStore? messages;
+    private string? parseError;
+
+    protected override void OnParametersSet()
+    {
+        if (subscribedContext != Context)
+        {
+            if (subscribedContext is not null) subscribedContext.OnValidationRequested -= Validate;
+            subscribedContext = Context;
+            messages = Context is null ? null : new(Context);
+            if (Context is not null) Context.OnValidationRequested += Validate;
+        }
+
+        if (ReferenceEquals(previousDraft, Draft)) return;
+        previousDraft = Draft;
+        parseError = null;
+        try
+        {
+            root = RequestSchemaNode.Parse(IsResponse ? Draft.ResponseSchemaJson : Draft.RequestSchemaJson);
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException or FormatException)
+        {
+            root = null;
+            parseError = ex is NotSupportedException ? ex.Message : "Не вдалося прочитати структуру схеми.";
+        }
+    }
+
+    private void Validate(object? sender, ValidationRequestedEventArgs e) => UpdateValidation();
+
+    private bool UpdateValidation()
+    {
+        var errors = root?.Validate().ToArray() ?? [];
+        if (Context is not null && messages is not null)
+        {
+            var field = new FieldIdentifier(Draft, IsResponse ? nameof(Draft.ResponseSchemaJson) : nameof(Draft.RequestSchemaJson));
+            messages.Clear(field);
+            messages.Add(field, errors);
+            Context.NotifyValidationStateChanged();
+        }
+
+        return errors.Length == 0;
+    }
+
+    private async Task UpdateAsync()
+    {
+        if (UpdateValidation() && root is not null)
+        {
+            if (IsResponse) Draft.ResponseSchemaJson = root.Serialize();
+            else Draft.RequestSchemaJson = root.Serialize();
+        }
+
+        await Changed.InvokeAsync();
+    }
+
+    public void Dispose()
+    {
+        if (subscribedContext is not null) subscribedContext.OnValidationRequested -= Validate;
+        messages?.Clear();
+    }
+
+}
