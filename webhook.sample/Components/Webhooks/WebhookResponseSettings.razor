@@ -1,0 +1,16 @@
+<div class="form-section">
+    <div class="section-title"><h3>Відповідь</h3><span class="code-label">APPLICATION/JSON</span></div>
+    <label for="status-code">HTTP статус-код</label>
+    <InputNumber id="status-code" class="status-input" @bind-Value="Draft.ResponseStatusCode"
+                 @bind-Value:after="Changed.InvokeAsync" min="200" max="599"/>
+    <p class="help">Від 200 до 599, крім 204, 205 і 304: відповідь має містити JSON.</p>
+    <JsonEditor Id="response-schema" Label="Схема відповіді" @bind-Value="Draft.ResponseSchemaJson"
+                @bind-Value:after="Changed.InvokeAsync" Rows="9"/>
+    <JsonEditor Id="response-body" Label="Тіло відповіді" @bind-Value="Draft.ResponseBodyJson"
+                @bind-Value:after="Changed.InvokeAsync" Rows="6"/>
+    @if (ValidationError is not null)
+    {
+        <p class="validation-message" role="alert">@ValidationError</p>
+    }
+    <p class="help">Тіло відповіді має відповідати схемі. Перевірка виконується під час збереження.</p>
+</div>

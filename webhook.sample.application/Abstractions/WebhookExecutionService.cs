@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using webhook.sample.application.Interfaces;
+using webhook.sample.domain.Models;
 using webhook.sample.repository;
 
 namespace webhook.sample.application.Abstractions;
@@ -24,6 +25,23 @@ public class WebhookExecutionService(
         {
             logger.LogWarning("Request rejected by schema for webhook {WebhookId}", config.Id);
             return new(400, null, "Request body does not match request schema.");
+        }
+
+        var rules = JsonSerializer.Deserialize<RequestFieldRule[]>(config.RequestFieldRulesJson) ?? [];
+        foreach (var rule in rules)
+        {
+            if (body.ValueKind != JsonValueKind.Object || !body.TryGetProperty(rule.Field, out var actual))
+                return new(400, null, $"Required field '{rule.Field}' is missing.");
+
+            var matches = rule.IgnoreCase && actual.ValueKind == JsonValueKind.String &&
+                          rule.ExpectedValue.ValueKind == JsonValueKind.String
+                ? string.Equals(actual.GetString(), rule.ExpectedValue.GetString(), StringComparison.OrdinalIgnoreCase)
+                : JsonElement.DeepEquals(actual, rule.ExpectedValue);
+            if (!matches)
+            {
+                logger.LogWarning("Request rejected by field rule for webhook {WebhookId}", config.Id);
+                return new(400, null, $"Field '{rule.Field}' does not match its configured value.");
+            }
         }
 
         using var response = JsonDocument.Parse(config.ResponseBodyJson);

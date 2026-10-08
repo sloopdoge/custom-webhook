@@ -1,0 +1,30 @@
+<aside class="panel webhook-list" aria-label="Список вебхуків">
+    <div class="panel-heading"><h2>Ваші вебхуки</h2><span class="count">@Items.Count</span></div>
+    <label class="search-label" for="search">Пошук за назвою або шляхом</label>
+    <input id="search" class="search" placeholder="Знайти вебхук…" @bind="search" @bind:event="oninput"/>
+    @if (Loading)
+    {
+        <p class="empty">Завантаження…</p>
+    }
+    else if (Items.Count == 0)
+    {
+        <p class="empty">Вебхуків ще немає. Створіть перший, щоб налаштувати відповідь.</p>
+    }
+    else if (!FilteredItems.Any())
+    {
+        <p class="empty">За цим пошуком нічого не знайдено.</p>
+    }
+    @foreach (var item in FilteredItems)
+    {
+        <button class="webhook-item @(SelectedId == item.Id ? "selected" : "")" disabled="@(Disabled)"
+                @onclick="() => Selected.InvokeAsync(item)">
+            <span class="item-top"><strong>@item.Configuration.Name</strong><span
+                        class="status-dot @(item.Configuration.IsEnabled ? "enabled" : "")"
+                        title="@(item.Configuration.IsEnabled ? "Активний" : "Вимкнений")"></span></span>
+            <span class="item-route"><span
+                        class="method">@item.Configuration.HttpMethod</span><span>@item.Configuration.Path</span></span>
+            <span class="item-state">@(item.Configuration.IsEnabled ? "Активний" : "Вимкнений")</span>
+        </button>
+    }
+    <p class="list-note">Комбінація методу та шляху має бути унікальною.</p>
+</aside>

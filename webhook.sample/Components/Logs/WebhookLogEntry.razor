@@ -1,0 +1,16 @@
+<details class="log-entry">
+    <summary>
+        <time datetime="@Entry.Timestamp.ToString("O")">@Entry.Timestamp.ToLocalTime().ToString("dd.MM HH:mm:ss.fff zzz")</time>
+        <span class="method">@Entry.Method</span>
+        <code class="log-route">@Entry.Path@Entry.QueryString</code>
+        <span class="log-status @(Entry.StatusCode >= 400 ? "failed" : "")">@Entry.StatusCode</span>
+        <span class="log-duration">@Entry.DurationMilliseconds.ToString("F1") мс</span>
+    </summary>
+    <div class="log-details">
+        <LogBody Title="Тіло запиту" Body="@Entry.RequestBody"/>
+        <LogBody Title="Тіло відповіді" Body="@Entry.ResponseBody"/>
+        <div class="log-headers"><h3>Заголовки запиту</h3>
+            <pre>@Entry.RequestHeaders</pre>
+        </div>
+    </div>
+</details>

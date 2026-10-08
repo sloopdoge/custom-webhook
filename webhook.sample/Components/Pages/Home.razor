@@ -1,7 +1,32 @@
-﻿@page "/"
+@page "/"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Конфігурація вебхуків</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="workspace">
+    <header class="page-header">
+        <div><span class="eyebrow">WEBHOOK SAMPLE</span>
+            <h1>Вебхуки</h1>
+            <p>Налаштуйте запити та відповіді ваших endpoint’ів.</p></div>
+        <button class="primary" @onclick="NewWebhook" disabled="@(busy || dirty)">＋ Новий вебхук</button>
+    </header>
 
-Welcome to your new app.
+    @if (error is not null)
+    {
+        <div class="notice error" role="alert">@error</div>
+    }
+    @if (message is not null)
+    {
+        <div class="notice success" role="status">@message</div>
+    }
+
+    <div class="configuration-grid">
+        <WebhookList Items="items" SelectedId="selectedId" Loading="loading" Disabled="@(busy || dirty)"
+                     Selected="Select"/>
+        <WebhookEditor Draft="draft" SelectedId="selectedId" SavedName="@(savedDraft?.Configuration.Name)"
+                       Busy="busy" Loading="loading" Dirty="dirty" ConfirmingDelete="confirmingDelete"
+                       ResponseValidationError="@responseValidationError" LogPath="@(savedDraft?.Configuration.Path)"
+                       LogMethod="@(savedDraft?.Configuration.HttpMethod)" Changed="MarkDirty" Saved="SaveAsync"
+                       Reset="ResetDraft" Deleted="DeleteAsync" DeleteRequested="() => confirmingDelete = true"
+                       DeleteCanceled="() => confirmingDelete = false"/>
+    </div>
+</div>

@@ -7,9 +7,12 @@ namespace webhook.sample.repository.Migrations;
 public class WebhookDbContextModelSnapshot : ModelSnapshot
 {
     protected override void BuildModel(ModelBuilder modelBuilder)
+        => BuildWebhookModel(modelBuilder);
+
+    internal static void BuildWebhookModel(ModelBuilder modelBuilder)
     {
         modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
-        modelBuilder.Entity("MintWebhook.Data.WebhookDefinition", entity =>
+        modelBuilder.Entity("webhook.sample.repository.WebhookDefinition", entity =>
         {
             entity.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("TEXT");
             entity.Property<string>("Name").IsRequired().HasColumnType("TEXT");
@@ -17,6 +20,7 @@ public class WebhookDbContextModelSnapshot : ModelSnapshot
             entity.Property<string>("HttpMethod").IsRequired().HasColumnType("TEXT");
             entity.Property<bool>("IsEnabled").HasColumnType("INTEGER");
             entity.Property<string>("RequestSchemaJson").IsRequired().HasColumnType("TEXT");
+            entity.Property<string>("RequestFieldRulesJson").IsRequired().HasColumnType("TEXT").HasDefaultValue("[]");
             entity.Property<string>("ResponseSchemaJson").IsRequired().HasColumnType("TEXT");
             entity.Property<string>("ResponseBodyJson").IsRequired().HasColumnType("TEXT");
             entity.Property<int>("ResponseStatusCode").HasColumnType("INTEGER");

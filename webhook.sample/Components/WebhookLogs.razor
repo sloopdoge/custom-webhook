@@ -1,0 +1,23 @@
+<section class="panel request-logs" aria-label="Журнал запитів вебхуків">
+    <div class="panel-heading">
+        <div><span class="eyebrow">LIVE · ОНОВЛЕННЯ КОЖНІ 0,5 С</span>
+            <h2>Журнал запитів <span class="count">@FilteredEntries.Count()</span></h2></div>
+        <label class="toggle logs-filter"><input type="checkbox" @bind="showAll"/>Усі вебхуки</label>
+    </div>
+    <p class="logs-note">Лише поточний запуск сервісу · останні @Capacity запитів · тіла та заголовки до 16 384
+        символів. Після зупинки сервісу журнал зникає.</p>
+    @if (!showAll && Path is not null)
+    {
+        <p class="logs-note"><span class="method">@Method</span> <code>@Path</code></p>
+    }
+    @if (!FilteredEntries.Any())
+    {
+        <p class="empty">@(Path is null && !showAll ? "Виберіть збережений вебхук або увімкніть «Усі вебхуки»." : "Запитів ще немає. Надішліть запит на вебхук — він з’явиться тут автоматично.")</p>
+    }
+    <div class="logs-list">
+        @foreach (var entry in FilteredEntries)
+        {
+            <WebhookLogEntry @key="entry.Id" Entry="entry"/>
+        }
+    </div>
+</section>

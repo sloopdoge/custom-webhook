@@ -8,6 +8,7 @@ public class WebhookDefinition
     public string HttpMethod { get; set; } = "POST";
     public bool IsEnabled { get; set; } = true;
     public string RequestSchemaJson { get; set; } = "{}";
+    public string RequestFieldRulesJson { get; set; } = "[]";
     public string ResponseSchemaJson { get; set; } = "{}";
     public string ResponseBodyJson { get; set; } = "{}";
     public int ResponseStatusCode { get; set; } = 200;

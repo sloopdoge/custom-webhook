@@ -1,0 +1,66 @@
+<section class="panel editor" aria-label="Редактор конфігурації" aria-busy="@Busy">
+    <div class="panel-heading">
+        <div><span class="eyebrow">КОНФІГУРАЦІЯ</span>
+            <h2>@(SelectedId is null ? "Новий вебхук" : "Налаштування вебхука")</h2></div>
+        <span class="badge @(Dirty ? "badge-dirty" : "")">@(Dirty ? "Є незбережені зміни" : "Готово до редагування")</span>
+    </div>
+    <div class="editor-tabs" role="tablist" aria-label="Розділи вебхука">
+        @for (var i = 0; i < TabNames.Length; i++)
+        {
+            var index = i;
+            <button @ref="tabButtons[index]" type="button" role="tab" id="webhook-tab-@index"
+                    aria-selected="@(activeTab == index ? "true" : "false")" aria-controls="webhook-panel-@index"
+                    tabindex="@(activeTab == index ? 0 : -1)" class="editor-tab @(activeTab == index ? "active" : "")"
+                    @onclick="() => activeTab = index" @onkeydown="e => HandleTabKeyAsync(e, index)">
+                <span class="tab-number" aria-hidden="true">@(index == 3 ? "↗" : $"0{index + 1}")</span>@TabNames[index]
+            </button>
+        }
+    </div>
+    <EditForm Model="Draft" OnValidSubmit="() => Saved.InvokeAsync()" @key="Draft">
+        <DataAnnotationsValidator/>
+        <ValidationSummary/>
+        <fieldset disabled="@(Busy || Loading)">
+            <div id="webhook-panel-0" role="tabpanel" aria-labelledby="webhook-tab-0" hidden="@(activeTab != 0)"
+                 tabindex="0">
+                <WebhookBasicSettings Draft="Draft" Changed="Changed"/>
+            </div>
+            <div id="webhook-panel-1" role="tabpanel" aria-labelledby="webhook-tab-1" hidden="@(activeTab != 1)"
+                 tabindex="0">
+                <WebhookRequestSettings Draft="Draft" Changed="Changed"/>
+            </div>
+            <div id="webhook-panel-2" role="tabpanel" aria-labelledby="webhook-tab-2" hidden="@(activeTab != 2)"
+                 tabindex="0">
+                <WebhookResponseSettings Draft="Draft" Changed="Changed" ValidationError="@ResponseValidationError"/>
+            </div>
+            <div id="webhook-panel-3" role="tabpanel" aria-labelledby="webhook-tab-3" hidden="@(activeTab != 3)"
+                 tabindex="0">
+                <WebhookLogs Path="@LogPath" Method="@LogMethod"/>
+            </div>
+            <div class="form-actions">
+                <div>
+                    <button type="submit" class="primary">@(Busy ? "Збереження…" : "Зберегти вебхук")</button>
+                    <button type="button" class="secondary" disabled="@(!Dirty)" @onclick="() => Reset.InvokeAsync()">
+                        Скасувати зміни
+                    </button>
+                </div>
+                @if (SelectedId is not null)
+                {
+                    <button type="button" class="danger-link" @onclick="() => DeleteRequested.InvokeAsync()">Видалити
+                    </button>
+                }
+            </div>
+            @if (Dirty)
+            {
+                <p class="help">Збережіть або скасуйте зміни, щоб перейти до іншого вебхука.</p>
+            }
+            @if (ConfirmingDelete)
+            {
+                <div class="delete-confirm" role="alert"><p>Видалити «@SavedName»? Його конфігурацію буде втрачено.</p>
+                    <button type="button" class="danger" @onclick="() => Deleted.InvokeAsync()">Так, видалити</button>
+                    <button type="button" class="secondary" @onclick="() => DeleteCanceled.InvokeAsync()">Залишити
+                    </button>
+                </div>
+            }
+        </fieldset>
+    </EditForm>
+</section>

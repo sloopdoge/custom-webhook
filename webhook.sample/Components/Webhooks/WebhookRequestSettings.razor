@@ -1,0 +1,17 @@
+<div class="form-section">
+    <div class="section-title"><h3>Запит</h3><span class="code-label">JSON SCHEMA</span></div>
+    <JsonEditor Id="request-schema" Label="Схема запиту" @bind-Value="Draft.RequestSchemaJson"
+                @bind-Value:after="Changed.InvokeAsync" Rows="9"/>
+    <p class="help">Схема перевіряє вхідний JSON. Порожній запит перевіряється як null; схема {} дозволяє будь-яке
+        значення.</p>
+    <div class="rules-heading"><h3>Перевірка значень полів</h3>
+        <button type="button" class="secondary" @onclick="AddRuleAsync">＋ Додати правило</button>
+    </div>
+    <p class="help">Усі правила мають виконуватись. Назва поля верхнього рівня чутлива до регістру. Текст порівнюється
+        повністю, включно з пробілами.</p>
+    @foreach (var rule in Draft.Rules)
+    {
+        <WebhookFieldRule @key="rule" Rule="rule" Changed="Changed" Removed="() => RemoveRuleAsync(rule)"/>
+    }
+
+</div>

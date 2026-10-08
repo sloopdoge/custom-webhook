@@ -19,7 +19,23 @@ public class WebhookSchemaValidator
         Parse(requestSchema);
         var schema = Parse(responseSchema);
         using var body = JsonDocument.Parse(responseBody);
-        if (!IsValid(schema, body.RootElement))
-            throw new ArgumentException("Response body does not match response schema.");
+        var result = schema.Evaluate(body.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+        if (!result.IsValid)
+        {
+            var details = GetErrors(result).Distinct();
+            throw new ArgumentException("Тіло відповіді не відповідає JSON-схемі. " + string.Join("; ", details),
+                nameof(responseBody));
+        }
+    }
+
+    private static IEnumerable<string> GetErrors(EvaluationResults result)
+    {
+        if (result.Errors is not null)
+            foreach (var error in result.Errors)
+                yield return $"{result.InstanceLocation} [{error.Key}]: {error.Value}";
+        if (result.Details is not null)
+            foreach (var detail in result.Details)
+            foreach (var error in GetErrors(detail))
+                yield return error;
     }
 }

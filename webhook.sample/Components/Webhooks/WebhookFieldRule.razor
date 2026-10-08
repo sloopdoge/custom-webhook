@@ -1,0 +1,24 @@
+<div class="field-rule">
+    <div class="rule-fields">
+        <div><label for="@($"field-{Rule.Id}")">Поле</label>
+            <InputText id="@($"field-{Rule.Id}")" @bind-Value="Rule.Field" @bind-Value:after="Changed.InvokeAsync"
+                       placeholder="user_code"/>
+        </div>
+        <div><label for="@($"type-{Rule.Id}")">Тип значення</label>
+            <InputSelect id="@($"type-{Rule.Id}")" @bind-Value="Rule.IsJson" @bind-Value:after="TypeChangedAsync">
+                <option value="false">Текст</option>
+                <option value="true">JSON</option>
+            </InputSelect>
+        </div>
+        <div><label for="@($"value-{Rule.Id}")">Має дорівнювати</label>
+            <InputText id="@($"value-{Rule.Id}")" @bind-Value="Rule.Value" @bind-Value:after="Changed.InvokeAsync"
+                       placeholder="@(Rule.IsJson ? "123, true, null, об’єкт або масив" : "Очікуваний текст без лапок")"/>
+        </div>
+    </div>
+    <div class="rule-options"><label class="toggle" for="@($"case-{Rule.Id}")">
+            <InputCheckbox id="@($"case-{Rule.Id}")" @bind-Value="Rule.IgnoreCase"
+                           @bind-Value:after="Changed.InvokeAsync" disabled="@Rule.IsJson"/>
+            <span>Ігнорувати регістр</span></label>
+        <button type="button" class="danger-link" @onclick="() => Removed.InvokeAsync()">Прибрати правило</button>
+    </div>
+</div>

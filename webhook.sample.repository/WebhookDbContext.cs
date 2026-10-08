@@ -16,6 +16,7 @@ public class WebhookDbContext(DbContextOptions<WebhookDbContext> options) : DbCo
         webhook.Property(x => x.Path).IsRequired();
         webhook.Property(x => x.HttpMethod).IsRequired();
         webhook.Property(x => x.RequestSchemaJson).IsRequired();
+        webhook.Property(x => x.RequestFieldRulesJson).IsRequired().HasDefaultValue("[]");
         webhook.Property(x => x.ResponseSchemaJson).IsRequired();
         webhook.Property(x => x.ResponseBodyJson).IsRequired();
     }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using webhook.sample.application.Interfaces;
 using webhook.sample.domain.Models;
@@ -65,6 +66,21 @@ public class WebhookConfigurationService(WebhookDbContext database, WebhookSchem
                 cancellationToken))
             throw new InvalidOperationException("A webhook already exists for this path and method.");
 
+        var rules = config.RequestFieldRules ?? [];
+        foreach (var rule in rules)
+        {
+            if (rule is null || string.IsNullOrWhiteSpace(rule.Field))
+                throw new ArgumentException("Вкажіть назву поля для кожного правила.");
+            if (rule.ExpectedValue.ValueKind == JsonValueKind.Undefined)
+                throw new ArgumentException($"Вкажіть очікуване значення поля '{rule.Field}'.");
+            if (rule.IgnoreCase && rule.ExpectedValue.ValueKind != JsonValueKind.String)
+                throw new ArgumentException($"Ігнорування регістру доступне лише для текстового поля '{rule.Field}'.");
+        }
+
+        if (rules.Select(x => x.Field).Distinct(StringComparer.Ordinal).Count() != rules.Count)
+            throw new ArgumentException("Для одного поля можна задати лише одне правило рівності.");
+
+        item.RequestFieldRulesJson = JsonSerializer.Serialize(rules);
         item.Name = config.Name.Trim();
         item.Path = path;
         item.HttpMethod = method;
@@ -86,5 +102,6 @@ public class WebhookConfigurationService(WebhookDbContext database, WebhookSchem
 
     private static WebhookConfigurationView ToView(WebhookDefinition x) => new(x.Id,
         (WebhookConfiguration)new(x.Name, x.Path, x.HttpMethod, x.IsEnabled, x.RequestSchemaJson,
-            x.ResponseSchemaJson, x.ResponseBodyJson, x.ResponseStatusCode));
+            x.ResponseSchemaJson, x.ResponseBodyJson, x.ResponseStatusCode,
+            JsonSerializer.Deserialize<RequestFieldRule[]>(x.RequestFieldRulesJson) ?? []));
 }

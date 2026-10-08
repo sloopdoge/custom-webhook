@@ -1,0 +1,24 @@
+<div class="form-section">
+    <h3>Основні налаштування</h3>
+    <label for="name">Назва</label>
+    <InputText id="name" @bind-Value="Draft.Name" @bind-Value:after="Changed.InvokeAsync"
+               placeholder="Наприклад, авторизація кур’єра"/>
+    <div class="route-fields">
+        <div><label for="method">HTTP-метод</label>
+            <InputSelect id="method" @bind-Value="Draft.HttpMethod"
+                         @bind-Value:after="Changed.InvokeAsync">@foreach (var method in Methods)
+                {
+                    <option value="@method">@method</option>
+                }
+            </InputSelect>
+        </div>
+        <div><label for="path">Шлях</label>
+            <InputText id="path" @bind-Value="Draft.Path" @bind-Value:after="Changed.InvokeAsync"
+                       placeholder="/webhooks/example"/>
+        </div>
+    </div>
+    <p class="help">Вкажіть шлях без домену, query-параметрів і фрагмента.</p>
+    <label class="toggle" for="enabled">
+        <InputCheckbox id="enabled" @bind-Value="Draft.IsEnabled" @bind-Value:after="Changed.InvokeAsync"/>
+        <span><strong>Вебхук активний</strong><small>Вимкнений вебхук не обробляє запити.</small></span></label>
+</div>

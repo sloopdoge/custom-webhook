@@ -1,5 +1,8 @@
+using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using webhook.sample.application.Abstractions;
 using webhook.sample.application.Interfaces;
 
 namespace webhook.sample.Controllers;
@@ -8,10 +11,59 @@ namespace webhook.sample.Controllers;
 [Route("{**path}")]
 public class WebhooksController(
     IWebhookExecutionService executionService,
+    WebhookRequestLogStore requestLogs,
     ILogger<WebhooksController> logger) : ControllerBase
 {
     [AcceptVerbs("GET", "POST", "PUT", "PATCH", "DELETE")]
     public async Task<IActionResult> Handle(string? path, CancellationToken cancellationToken)
+    {
+        var timestamp = DateTimeOffset.UtcNow;
+        var stopwatch = Stopwatch.StartNew();
+        var rawBody = "";
+        var statusCode = 500;
+        var responseBody = JsonSerializer.Serialize(new { error = "Internal server error." });
+        var headers = WebhookRequestLogStore.Limit(string.Join("\n", Request.Headers.Select(header =>
+            $"{header.Key}: {(IsSensitiveHeader(header.Key) ? "[приховано]" : WebhookRequestLogStore.Limit(header.Value.ToString()))}")));
+        try
+        {
+            using var reader = new StreamReader(Request.Body, Encoding.UTF8,
+                detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+            rawBody = await reader.ReadToEndAsync(cancellationToken);
+            var result = await HandleCore(path, rawBody, cancellationToken);
+            statusCode = result switch
+            {
+                ObjectResult value => value.StatusCode ?? 200,
+                ContentResult value => value.StatusCode ?? 200,
+                _ => 200
+            };
+            responseBody = result switch
+            {
+                ObjectResult value => JsonSerializer.Serialize(value.Value),
+                ContentResult value => value.Content ?? "",
+                _ => ""
+            };
+            return result;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            statusCode = 499;
+            responseBody = "Запит скасовано клієнтом.";
+            throw;
+        }
+        finally
+        {
+            requestLogs.Add(new(Guid.NewGuid(), timestamp, Request.Method, Request.Path.Value ?? "/",
+                Request.QueryString.Value ?? "", headers, rawBody, statusCode, responseBody,
+                stopwatch.Elapsed.TotalMilliseconds));
+        }
+    }
+
+    private static bool IsSensitiveHeader(string name) =>
+        name.Equals("Authorization", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("Cookie", StringComparison.OrdinalIgnoreCase) ||
+        name.Equals("X-Api-Key", StringComparison.OrdinalIgnoreCase);
+
+    private async Task<IActionResult> HandleCore(string? path, string rawBody, CancellationToken cancellationToken)
     {
         logger.LogInformation("Received webhook {Method} {Path}", Request.Method, Request.Path);
 
@@ -28,7 +80,7 @@ public class WebhooksController(
             {
                 if (!Request.HasJsonContentType())
                     return StatusCode(415, new { error = "Content-Type must be application/json." });
-                using var document = await JsonDocument.ParseAsync(Request.Body, cancellationToken: cancellationToken);
+                using var document = JsonDocument.Parse(rawBody);
                 body = document.RootElement.Clone();
             }
         }
