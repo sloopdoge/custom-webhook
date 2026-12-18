@@ -10,4 +10,6 @@ public sealed record WebhookRequestLog(
     string RequestBody,
     int StatusCode,
     string ResponseBody,
-    double DurationMilliseconds);
+    double DurationMilliseconds,
+    Guid? WebhookId = null,
+    IReadOnlyDictionary<string, string>? Parameters = null);

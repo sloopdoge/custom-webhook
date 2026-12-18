@@ -1,4 +1,6 @@
 @using System.Text.Json
+@using System.Text.Json.Nodes
+@using webhook.sample.application.Abstractions
 @using webhook.sample.Components.Models
 @implements IDisposable
 
@@ -8,10 +10,18 @@
             <p>Задайте значення, які вебхук поверне у відповіді.</p></div>
         <span class="schema-builder-badge">Значення JSON</span>
     </div>
+    @if (root is not null && schema is { Type: not "any" } && !root.IsBound)
+    {
+        <div class="schema-sync" role="status">
+            <p>Тіло не збігається зі схемою відповіді. Побудуйте його за схемою: значення полів з тими ж назвами
+                збережуться.</p>
+            <button type="button" class="secondary" @onclick="ConformToSchemaAsync">Побудувати за схемою</button>
+        </div>
+    }
     @if (root is not null)
     {
         <div class="schema-tree">
-            <JsonValueNodeEditor Node="root" Changed="UpdateAsync"/>
+            <JsonValueNodeEditor Node="root" Changed="UpdateAsync" RequestParameters="RequestParameters"/>
         </div>
     }
     else
@@ -23,13 +33,17 @@
                     class="schema-footer-divider">/</span> [ ] Список</span></div>
 </div>
 <ValidationMessage For="() => Draft.ResponseBodyJson"/>
-<p class="help">Текст вводьте без JSON-лапок. Зміна типу очищає попереднє значення та вкладені поля.</p>
+<p class="help">@(root?.IsBound == true
+            ? "Поля й типи беруться зі схеми відповіді — задайте лише значення. Текст вводьте без JSON-лапок."
+            : "Текст вводьте без JSON-лапок. Зміна типу очищає попереднє значення та вкладені поля.")</p>
 
 @code {
     [Parameter, EditorRequired] public WebhookDraft Draft { get; set; } = default!;
     [Parameter] public EventCallback Changed { get; set; }
     [CascadingParameter] private EditContext? Context { get; set; }
     private JsonValueNode? root;
+    private RequestSchemaNode? schema;
+    private string? previousSchemaJson;
     private WebhookDraft? previousDraft;
     private EditContext? subscribedContext;
     private ValidationMessageStore? messages;
@@ -44,16 +58,71 @@
             if (Context is not null) Context.OnValidationRequested += Validate;
         }
 
-        if (ReferenceEquals(previousDraft, Draft)) return;
-        previousDraft = Draft;
+        if (!ReferenceEquals(previousDraft, Draft))
+        {
+            previousDraft = Draft;
+            previousSchemaJson = Draft.ResponseSchemaJson;
+            schema = ParseSchema(Draft.ResponseSchemaJson);
+            root = ParseBody(Draft.ResponseBodyJson);
+            // Bind a saved body only when that changes nothing; otherwise the user decides explicitly.
+            if (root is not null && schema is not null &&
+                JsonValueNode.Conform(ParseBody(Draft.ResponseBodyJson), schema) is var bound &&
+                JsonNode.DeepEquals(bound.ToJson(), JsonNode.Parse(Draft.ResponseBodyJson)))
+                root = bound;
+            return;
+        }
+
+        // The schema editor serializes every valid change into the draft: make the body follow it.
+        if (Draft.ResponseSchemaJson == previousSchemaJson) return;
+        previousSchemaJson = Draft.ResponseSchemaJson;
+        schema = ParseSchema(Draft.ResponseSchemaJson);
+        if (root is null || schema is null) return;
+        root = JsonValueNode.Conform(root, schema);
+        if (!root.Validate().Any()) Save(root);
+    }
+
+    // Parameters come from the path as currently typed, so the picker follows unsaved path edits.
+    private IReadOnlyList<WebhookPathParameter> RequestParameters =>
+            WebhookPathTemplate.TryParse(Draft.Path, out var template) ? template.Parameters : [];
+
+    private void Save(JsonValueNode value)
+    {
+        Draft.ResponseBodyJson = value.Serialize();
+        Draft.ResponseBindings = value.CollectBindings();
+    }
+
+    private JsonValueNode? ParseBody(string json)
+    {
         try
         {
-            root = JsonValueNode.Parse(Draft.ResponseBodyJson);
+            var node = JsonValueNode.Parse(json);
+            node.ApplyBindings(Draft.ResponseBindings);
+            return node;
         }
         catch (JsonException)
         {
-            root = null;
+            return null;
         }
+    }
+
+    private static RequestSchemaNode? ParseSchema(string json)
+    {
+        try
+        {
+            return RequestSchemaNode.Parse(json);
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or InvalidOperationException
+                                           or FormatException)
+        {
+            return null;
+        }
+    }
+
+    private async Task ConformToSchemaAsync()
+    {
+        if (root is null || schema is null) return;
+        root = JsonValueNode.Conform(root, schema);
+        await UpdateAsync();
     }
 
     private void Validate(object? sender, ValidationRequestedEventArgs e) => UpdateValidation();
@@ -74,7 +143,7 @@
 
     private async Task UpdateAsync()
     {
-        if (UpdateValidation() && root is not null) Draft.ResponseBodyJson = root.Serialize();
+        if (UpdateValidation() && root is not null) Save(root);
         await Changed.InvokeAsync();
     }
 

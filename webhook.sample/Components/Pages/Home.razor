@@ -16,7 +16,13 @@
     }
     @if (message is not null)
     {
-        <div class="notice success" role="status">@message</div>
+        @* Fades out via CSS; the key makes every message a fresh element so the animation replays. *@
+        <div @key="messageVersion" class="toast success" role="status">
+            <span>@message</span>
+            <button type="button" class="toast-close" aria-label="Закрити повідомлення"
+                    @onclick="() => message = null">×
+            </button>
+        </div>
     }
 
     <div class="configuration-grid">

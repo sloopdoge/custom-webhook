@@ -9,6 +9,7 @@ public partial class WebhookLogs : IAsyncDisposable
     [Inject] private WebhookRequestLogStore LogStore { get; set; } = default!;
     private static int Capacity => WebhookRequestLogStore.Capacity;
 
+    [Parameter] public Guid? WebhookId { get; set; }
     [Parameter] public string? Path { get; set; }
     [Parameter] public string? Method { get; set; }
     private bool showAll;
@@ -20,9 +21,7 @@ public partial class WebhookLogs : IAsyncDisposable
 
     private IEnumerable<WebhookRequestLog> FilteredEntries => showAll
         ? entries
-        : entries.Where(entry =>
-            Path is not null && entry.Method == Method &&
-            "/" + entry.Path.Trim().Trim('/').ToLowerInvariant() == Path);
+        : entries.Where(entry => WebhookId is not null && entry.WebhookId == WebhookId);
 
     protected override void OnInitialized() => Refresh();
 

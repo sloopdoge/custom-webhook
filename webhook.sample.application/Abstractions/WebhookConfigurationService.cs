@@ -55,16 +55,28 @@ public class WebhookConfigurationService(WebhookDbContext database, WebhookSchem
         ArgumentException.ThrowIfNullOrWhiteSpace(config.Name);
         ArgumentException.ThrowIfNullOrWhiteSpace(config.Path);
         ArgumentException.ThrowIfNullOrWhiteSpace(config.HttpMethod);
-        var path = NormalizePath(config.Path);
+        var path = WebhookPathTemplate.Parse(config.Path);
         var method = config.HttpMethod.Trim().ToUpperInvariant();
         if (!SupportedMethods.Contains(method)) throw new ArgumentException("Unsupported HTTP method.");
         // Every configured response includes a JSON body.
         if (config.ResponseStatusCode is < 200 or > 599 or 204 or 205 or 304)
             throw new ArgumentException("Status code must allow a JSON response body.");
         validator.ValidateConfiguration(config.RequestSchemaJson, config.ResponseSchemaJson, config.ResponseBodyJson);
-        if (await database.Webhooks.AnyAsync(x => x.Id != item.Id && x.Path == path && x.HttpMethod == method,
-                cancellationToken))
+        // Templates such as /a/{x} and /a/{y} match the same requests, so compare route shapes.
+        var siblingPaths = await database.Webhooks.Where(x => x.Id != item.Id && x.HttpMethod == method)
+            .Select(x => x.Path).ToListAsync(cancellationToken);
+        if (siblingPaths.Any(x =>
+                WebhookPathTemplate.TryParse(x, out var other) && other.RouteShape == path.RouteShape))
             throw new InvalidOperationException("A webhook already exists for this path and method.");
+
+        if (!Enum.IsDefined(config.AuthenticationType))
+            throw new ArgumentException("Unsupported authentication type.");
+        var bearerToken = config.AuthenticationType == WebhookAuthenticationType.Bearer
+            ? config.BearerToken?.Trim()
+            : null;
+        if (config.AuthenticationType == WebhookAuthenticationType.Bearer &&
+            (string.IsNullOrEmpty(bearerToken) || bearerToken.Any(c => char.IsWhiteSpace(c) || char.IsControl(c))))
+            throw new ArgumentException("Вкажіть Bearer-токен без пробілів.");
 
         var rules = config.RequestFieldRules ?? [];
         foreach (var rule in rules)
@@ -80,9 +92,15 @@ public class WebhookConfigurationService(WebhookDbContext database, WebhookSchem
         if (rules.Select(x => x.Field).Distinct(StringComparer.Ordinal).Count() != rules.Count)
             throw new ArgumentException("Для одного поля можна задати лише одне правило рівності.");
 
+        var bindings = config.ResponseBindings ?? [];
+        WebhookResponseTemplate.Validate(config.ResponseBodyJson, bindings, path.Parameters.Select(x => x.Name));
+
         item.RequestFieldRulesJson = JsonSerializer.Serialize(rules);
+        item.ResponseBindingsJson = JsonSerializer.Serialize(bindings);
         item.Name = config.Name.Trim();
-        item.Path = path;
+        item.Path = path.Normalized;
+        item.AuthenticationType = config.AuthenticationType;
+        item.BearerToken = bearerToken;
         item.HttpMethod = method;
         item.IsEnabled = config.IsEnabled;
         item.RequestSchemaJson = config.RequestSchemaJson;
@@ -91,17 +109,10 @@ public class WebhookConfigurationService(WebhookDbContext database, WebhookSchem
         item.ResponseStatusCode = config.ResponseStatusCode;
     }
 
-    public static string NormalizePath(string path)
-    {
-        path = path.Trim();
-        if (path.Contains('?') || path.Contains('#') || path.Contains('{') || path.Contains('}') ||
-            path.Contains("://") || path.Contains('\\'))
-            throw new ArgumentException("Use a literal URL path without query, fragment or route parameters.");
-        return "/" + path.Trim('/').ToLowerInvariant();
-    }
-
     private static WebhookConfigurationView ToView(WebhookDefinition x) => new(x.Id,
         (WebhookConfiguration)new(x.Name, x.Path, x.HttpMethod, x.IsEnabled, x.RequestSchemaJson,
             x.ResponseSchemaJson, x.ResponseBodyJson, x.ResponseStatusCode,
-            JsonSerializer.Deserialize<RequestFieldRule[]>(x.RequestFieldRulesJson) ?? []));
+            JsonSerializer.Deserialize<RequestFieldRule[]>(x.RequestFieldRulesJson) ?? [],
+            x.AuthenticationType, x.BearerToken,
+            JsonSerializer.Deserialize<ResponseParameterBinding[]>(x.ResponseBindingsJson) ?? []));
 }

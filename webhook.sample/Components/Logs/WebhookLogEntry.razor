@@ -7,6 +7,12 @@
         <span class="log-duration">@Entry.DurationMilliseconds.ToString("F1") мс</span>
     </summary>
     <div class="log-details">
+        @if (Entry.Parameters is { Count: > 0 } parameters)
+        {
+            <div class="log-headers"><h3>Параметри</h3>
+                <pre>@string.Join("\n", parameters.Select(x => $"{x.Key} = {x.Value}"))</pre>
+            </div>
+        }
         <LogBody Title="Тіло запиту" Body="@Entry.RequestBody"/>
         <LogBody Title="Тіло відповіді" Body="@Entry.ResponseBody"/>
         <div class="log-headers"><h3>Заголовки запиту</h3>

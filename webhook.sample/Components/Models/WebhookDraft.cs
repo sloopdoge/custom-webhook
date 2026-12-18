@@ -28,6 +28,11 @@ public sealed class WebhookDraft
 
     public List<RuleDraft> Rules { get; set; } = [];
 
+    public WebhookAuthenticationType AuthenticationType { get; set; } = WebhookAuthenticationType.None;
+    public string? BearerToken { get; set; }
+
+    public List<ResponseParameterBinding> ResponseBindings { get; set; } = [];
+
     public WebhookConfiguration ToConfiguration()
     {
         var fields = RequestSchemaField.FromSchema(RequestSchemaJson);
@@ -38,7 +43,7 @@ public sealed class WebhookDraft
 
         return new(Name, Path, HttpMethod, IsEnabled,
             RequestSchemaJson, ResponseSchemaJson, ResponseBodyJson, ResponseStatusCode,
-            Rules.Select(x => x.ToRule()).ToArray());
+            Rules.Select(x => x.ToRule()).ToArray(), AuthenticationType, BearerToken, ResponseBindings.ToArray());
     }
 
     public static WebhookDraft From(WebhookConfiguration c) => new()
@@ -46,6 +51,8 @@ public sealed class WebhookDraft
         Name = c.Name, Path = c.Path, HttpMethod = c.HttpMethod, IsEnabled = c.IsEnabled,
         RequestSchemaJson = c.RequestSchemaJson, ResponseSchemaJson = c.ResponseSchemaJson,
         ResponseBodyJson = c.ResponseBodyJson, ResponseStatusCode = c.ResponseStatusCode,
-        Rules = (c.RequestFieldRules ?? []).Select(RuleDraft.From).ToList()
+        Rules = (c.RequestFieldRules ?? []).Select(RuleDraft.From).ToList(),
+        AuthenticationType = c.AuthenticationType, BearerToken = c.BearerToken,
+        ResponseBindings = (c.ResponseBindings ?? []).ToList()
     };
 }

@@ -59,6 +59,11 @@ h1 {
     margin: 6px 0 8px;
 }
 
+/* FocusOnNavigate focuses the page heading for screen readers; it is not keyboard-reachable. */
+h1:focus {
+    outline: none;
+}
+
 h2 {
     font-size: 18px;
 }
@@ -285,6 +290,21 @@ fieldset {
 
 .form-section h3 {
     margin-bottom: 18px;
+}
+
+.auth-section {
+    min-height: 0;
+    padding-top: 0;
+}
+
+label.spaced {
+    margin-top: 18px;
+}
+
+.secret-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
 }
 
 label {
@@ -1073,4 +1093,168 @@ input:hover, select:hover, textarea:hover {
 .value-row .schema-type {
     flex-basis: 160px;
     width: 160px;
+}
+
+.schema-sync {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 16px 20px 0;
+    padding: 12px 14px;
+    color: #f5cd80;
+    background: #352d20;
+    border: 1px solid #665234;
+    border-radius: 10px;
+}
+
+.schema-sync p {
+    margin: 0;
+    font-size: 13px;
+}
+
+.value-row .schema-name[readonly] {
+    opacity: 0.8;
+    cursor: default;
+}
+
+.value-row.param-bound {
+    margin-left: -8px;
+    padding-left: 8px;
+    border-radius: 8px;
+    background: rgba(255, 196, 107, 0.06);
+    box-shadow: inset 3px 0 0 #ffc46b;
+}
+
+.value-row .schema-param {
+    flex: 0 1 190px;
+    width: 190px;
+    color: var(--muted);
+}
+
+.value-row .schema-param.active {
+    color: #ffc46b;
+    border-color: #7a5b2a;
+}
+
+.param-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid #7a5b2a;
+    border-radius: 999px;
+    background: #2b2416;
+    color: #ffc46b;
+    font: 12px ui-monospace, SFMono-Regular, Consolas, monospace;
+    white-space: nowrap;
+}
+
+.param-chip small {
+    color: var(--muted);
+    font: 10px Inter, system-ui, sans-serif;
+}
+
+.param-chip.missing {
+    border-color: #7a3340;
+    background: #3a1d22;
+    color: #ff9b9b;
+}
+
+.value-row.param-bound:has(.param-chip.missing) {
+    background: rgba(255, 155, 155, 0.06);
+    box-shadow: inset 3px 0 0 #ff9b9b;
+}
+
+.path-field {
+    position: relative;
+}
+
+.path-highlight {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    overflow: hidden;
+    white-space: pre;
+    pointer-events: none;
+    color: var(--text);
+}
+
+.path-field:not(.is-highlighted) .path-highlight {
+    display: none;
+}
+
+.path-field.is-highlighted .path-input {
+    color: transparent;
+    caret-color: var(--text);
+}
+
+/* Colour and background only: padding or weight would shift the text away from the caret. */
+.path-param {
+    border-radius: 4px;
+    background: rgba(255, 196, 107, 0.14);
+    color: #ffc46b;
+}
+
+.path-param.invalid {
+    background: rgba(255, 155, 155, 0.14);
+    color: #ff9b9b;
+}
+
+.toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(420px, calc(100vw - 48px));
+    padding: 10px 10px 10px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    animation: toast-in 0.2s ease-out, toast-out 0.3s ease-in 3.5s forwards;
+}
+
+.toast:hover {
+    animation-play-state: paused;
+}
+
+.toast-close {
+    padding: 2px 6px;
+    background: none;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0.7;
+}
+
+.toast-close:hover {
+    opacity: 1;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@keyframes toast-out {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        animation: toast-out 0s 3.5s forwards;
+    }
 }

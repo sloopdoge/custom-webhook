@@ -6,13 +6,13 @@
     </div>
     <p class="logs-note">Лише поточний запуск сервісу · останні @Capacity запитів · тіла та заголовки до 16 384
         символів. Після зупинки сервісу журнал зникає.</p>
-    @if (!showAll && Path is not null)
+    @if (!showAll && WebhookId is not null)
     {
         <p class="logs-note"><span class="method">@Method</span> <code>@Path</code></p>
     }
     @if (!FilteredEntries.Any())
     {
-        <p class="empty">@(Path is null && !showAll ? "Виберіть збережений вебхук або увімкніть «Усі вебхуки»." : "Запитів ще немає. Надішліть запит на вебхук — він з’явиться тут автоматично.")</p>
+        <p class="empty">@(WebhookId is null && !showAll ? "Виберіть збережений вебхук або увімкніть «Усі вебхуки»." : "Запитів ще немає. Надішліть запит на вебхук — він з’явиться тут автоматично.")</p>
     }
     <div class="logs-list">
         @foreach (var entry in FilteredEntries)

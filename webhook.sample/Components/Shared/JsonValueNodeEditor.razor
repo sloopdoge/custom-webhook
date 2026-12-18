@@ -1,10 +1,12 @@
+@using webhook.sample.application.Abstractions
 @using webhook.sample.Components.Models
 <div class="schema-node">
-    <div class="schema-row value-row">
+    <div class="schema-row value-row @(Node.Parameter is not null && Node.IsScalar ? "param-bound" : "")">
         @if (IsProperty)
         {
             <span class="schema-quote" aria-hidden="true">&quot;</span>
             <input class="schema-name" aria-label="Назва поля відповіді" placeholder="Назва поля" value="@Node.Name"
+                   readonly="@NameLocked" title="@(NameLocked ? "Назва поля задається схемою відповіді" : null)"
                    @oninput="RenameAsync"/>
             <span class="schema-quote" aria-hidden="true">&quot; :</span>
         }
@@ -14,24 +16,51 @@
         }
         <select class="schema-type"
                 aria-label="Тип значення @(IsProperty ? Node.Name : Index is null ? "кореня відповіді" : $"елемента [{Index}]")"
-                value="@Node.Type" @onchange="ChangeTypeAsync">
-            <option value="string">string · Текст</option>
-            <option value="number">number · Число</option>
-            <option value="boolean">boolean · Так / ні</option>
-            <option value="null">null · Порожнє значення</option>
-            <option value="object">{ } object · Об’єкт</option>
-            <option value="array">[ ] array · Список</option>
+                value="@Node.Type" @onchange="ChangeTypeAsync" disabled="@(AllowedTypes.Count == 1)"
+                title="@(Node.IsBound ? "Тип задається схемою відповіді" : null)">
+            @foreach (var type in AllowedTypes)
+            {
+                @* Keys stop Blazor from rewriting the selected option in place when the list changes. *@
+                <option @key="type.Value" value="@type.Value" selected="@(type.Value == Node.Type)">@type.Label</option>
+            }
         </select>
-        @if (Node.Type is "string" or "number")
+        @if (Node.IsScalar && (RequestParameters.Count > 0 || Node.Parameter is not null))
+        {
+            <select class="schema-param @(Node.Parameter is null ? "" : "active")"
+                    aria-label="Джерело значення @(IsProperty ? Node.Name : "відповіді")"
+                    title="Підставити параметр зі шляху або query" @onchange="SetParameterAsync">
+                <option value="" selected="@(Node.Parameter is null)">✎ Вручну</option>
+                @foreach (var parameter in RequestParameters)
+                {
+                    <option @key="parameter.Name" value="@parameter.Name"
+                            selected="@(parameter == BoundParameter)">{@parameter.Name}
+                        · @(parameter.IsQuery ? "query" : "шлях")</option>
+                }
+                @if (ParameterMissing)
+                {
+                    <option value="@Node.Parameter" selected>{@Node.Parameter} · немає у шляху</option>
+                }
+            </select>
+        }
+        @if (Node.Parameter is not null && Node.IsScalar)
+        {
+            <span class="param-chip @(ParameterMissing ? "missing" : "")"
+                  title="@(ParameterMissing ? "Цього параметра вже немає у шляху вебхука" : "Значення береться із запиту")">
+                {@Node.Parameter}<small>@(ParameterMissing ? "немає у шляху" : BoundParameter?.IsQuery == true ? "query" : "шлях")</small>
+            </span>
+        }
+        @if (ShowLiteral && Node.Type is "string" or "number")
         {
             <input class="schema-value" aria-label="Значення @(IsProperty ? Node.Name : "відповіді")"
                    inputmode="@(Node.Type == "number" ? "decimal" : "text")"
-                   placeholder="@(Node.Type == "number" ? "0" : "Значення тексту")" value="@Node.Text"
-                   @oninput="SetValueAsync"/>
+                   placeholder="@(Node.Parameter is not null ? "Якщо параметра немає" : Node.Type == "number" ? "0" : "Значення тексту")"
+                   title="@(Node.Parameter is not null ? "Використовується, якщо параметра немає в запиті або його не вдалося перетворити" : null)"
+                   value="@Node.Text" @oninput="SetValueAsync"/>
         }
-        else if (Node.Type == "boolean")
+        else if (ShowLiteral && Node.Type == "boolean")
         {
             <select class="schema-value" aria-label="Значення @(IsProperty ? Node.Name : "відповіді")"
+                    title="@(Node.Parameter is not null ? "Використовується, якщо параметра немає в запиті або його не вдалося перетворити" : null)"
                     value="@Node.Text" @onchange="SetValueAsync">
                 <option value="true">true · Так</option>
                 <option value="false">false · Ні</option>
@@ -41,7 +70,7 @@
         {
             <span class="schema-null">null</span>
         }
-        @if (IsProperty || Index is not null)
+        @if ((IsProperty && !NameLocked) || Index is not null)
         {
             <button type="button" class="schema-remove"
                     aria-label="Видалити @(IsProperty ? "поле " + Node.Name : $"елемент [{Index}]")" title="Видалити"
@@ -58,15 +87,21 @@
                 var index = i;
                 var child = Node.Children[index];
                 <JsonValueNodeEditor @key="child" Node="child" IsProperty="@(Node.Type == "object")"
+                                     NameLocked="@(Node.IsBound && Node.Type == "object")"
                                      Index="@(Node.Type == "array" ? index : (int?)null)" Changed="Changed"
+                                     RequestParameters="RequestParameters"
                                      Removed="() => RemoveChildAsync(child)"/>
             }
             @if (Node.Children.Count == 0)
             {
                 <p class="schema-empty">@(Node.Type == "object" ? "Об’єкт ще не має полів" : "Список ще не має елементів")</p>
             }
-            <button type="button" class="schema-add" @onclick="AddChildAsync"><span
-                        aria-hidden="true">＋</span> @(Node.Type == "object" ? "Додати поле" : "Додати елемент")</button>
+            @if (!(Node.IsBound && Node.Type == "object"))
+            {
+                <button type="button" class="schema-add" @onclick="AddChildAsync"><span
+                            aria-hidden="true">＋</span> @(Node.Type == "object" ? "Додати поле" : "Додати елемент")
+                </button>
+            }
         </div>
         <div class="schema-bracket" aria-hidden="true">@(Node.Type == "object" ? "}" : "]")</div>
     }
@@ -76,6 +111,38 @@
     [Parameter, EditorRequired] public JsonValueNode Node { get; set; } = default!;
     [Parameter] public bool IsProperty { get; set; }
     [Parameter] public int? Index { get; set; }
+    [Parameter] public bool NameLocked { get; set; }
+    [Parameter] public IReadOnlyList<WebhookPathParameter> RequestParameters { get; set; } = [];
+
+    private WebhookPathParameter? BoundParameter => Node.Parameter is null
+            ? null
+            : RequestParameters.FirstOrDefault(x => string.Equals(x.Name, Node.Parameter, StringComparison.OrdinalIgnoreCase));
+
+    private bool ParameterMissing => Node.Parameter is not null && BoundParameter is null;
+
+    // A route parameter is always present, so its value needs no fallback.
+    private bool ShowLiteral => Node.Parameter is null || BoundParameter is not { IsQuery: false };
+
+    private async Task SetParameterAsync(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString();
+        Node.Parameter = string.IsNullOrEmpty(value) ? null : value;
+        await Changed.InvokeAsync();
+    }
+
+    private static readonly (string Value, string Label)[] AllTypes =
+    [
+            ("string", "string · Текст"), ("number", "number · Число"), ("boolean", "boolean · Так / ні"),
+            ("null", "null · Порожнє значення"), ("object", "{ } object · Об’єкт"), ("array", "[ ] array · Список")
+    ];
+
+    // A bound node may only take its schema type, or null when the schema allows it.
+    private IReadOnlyList<(string Value, string Label)> AllowedTypes => Node.Schema is not { } schema
+            ? AllTypes
+            : AllTypes.Where(x => x.Value == JsonValueNode.ToValueType(schema.Type))
+                    .Select(x => schema.Type == "integer" ? (x.Value, "integer · Ціле число") : x)
+                    .Concat(schema.Nullable ? AllTypes.Where(x => x.Value == "null") : [])
+                    .ToArray();
     [Parameter] public EventCallback Changed { get; set; }
     [Parameter] public EventCallback Removed { get; set; }
 

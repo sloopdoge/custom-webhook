@@ -18,6 +18,7 @@ public partial class Home
     private string? error;
     private string? responseValidationError;
     private string? message;
+    private int messageVersion;
     private bool loading = true, busy, dirty, confirmingDelete;
 
     protected override async Task OnInitializedAsync()
@@ -102,7 +103,7 @@ public partial class Home
             }
 
             Select(saved);
-            message = "Конфігурацію збережено.";
+            ShowMessage("Конфігурацію збережено.");
             items = await service.ListAsync();
         }
         catch (Exception ex)
@@ -130,7 +131,7 @@ public partial class Home
             items = await service.ListAsync();
             if (items.Count > 0) Select(items[0]);
             else NewWebhook();
-            message = "Вебхук видалено.";
+            ShowMessage("Вебхук видалено.");
         }
         catch (Exception ex)
         {
@@ -141,6 +142,13 @@ public partial class Home
             busy = false;
             confirmingDelete = false;
         }
+    }
+
+    // A new key re-creates the toast element, so its CSS animation replays even for the same text.
+    private void ShowMessage(string text)
+    {
+        message = text;
+        messageVersion++;
     }
 
     private void ReportError(Exception ex, string fallback)

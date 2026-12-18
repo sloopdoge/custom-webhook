@@ -23,7 +23,11 @@ public class WebhookDbContextModelSnapshot : ModelSnapshot
             entity.Property<string>("RequestFieldRulesJson").IsRequired().HasColumnType("TEXT").HasDefaultValue("[]");
             entity.Property<string>("ResponseSchemaJson").IsRequired().HasColumnType("TEXT");
             entity.Property<string>("ResponseBodyJson").IsRequired().HasColumnType("TEXT");
+            entity.Property<string>("ResponseBindingsJson").IsRequired().HasColumnType("TEXT").HasDefaultValue("[]");
             entity.Property<int>("ResponseStatusCode").HasColumnType("INTEGER");
+            entity.Property<string>("AuthenticationType").IsRequired().HasColumnType("TEXT")
+                .HasDefaultValue("None");
+            entity.Property<string>("BearerToken").HasColumnType("TEXT");
             entity.HasKey("Id");
             entity.HasIndex("Path", "HttpMethod").IsUnique();
             entity.ToTable("webhooks");

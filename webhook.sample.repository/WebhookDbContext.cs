@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using webhook.sample.domain.Models;
 
 namespace webhook.sample.repository;
 
@@ -19,5 +20,8 @@ public class WebhookDbContext(DbContextOptions<WebhookDbContext> options) : DbCo
         webhook.Property(x => x.RequestFieldRulesJson).IsRequired().HasDefaultValue("[]");
         webhook.Property(x => x.ResponseSchemaJson).IsRequired();
         webhook.Property(x => x.ResponseBodyJson).IsRequired();
+        webhook.Property(x => x.ResponseBindingsJson).IsRequired().HasDefaultValue("[]");
+        webhook.Property(x => x.AuthenticationType).IsRequired().HasConversion<string>()
+            .HasDefaultValue(WebhookAuthenticationType.None);
     }
 }

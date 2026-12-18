@@ -1,3 +1,4 @@
+@using webhook.sample.domain.Models
 <div class="form-section">
     <h3>Основні налаштування</h3>
     <label for="name">Назва</label>
@@ -13,12 +14,40 @@
             </InputSelect>
         </div>
         <div><label for="path">Шлях</label>
-            <InputText id="path" @bind-Value="Draft.Path" @bind-Value:after="Changed.InvokeAsync"
-                       placeholder="/webhooks/example"/>
+            <div class="path-field" @ref="pathField">
+                <InputText id="path" class="path-input" spellcheck="false" autocomplete="off"
+                           @bind-Value="Draft.Path" @bind-Value:after="Changed.InvokeAsync"
+                           placeholder="/webhooks/customer/{barcode}?parcelLockerId={parcelLockerId}"/>
+                @* Filled by WebhookBasicSettings.razor.js so highlighting does not wait for the server. *@
+                <div class="path-highlight" aria-hidden="true"><span></span></div>
+            </div>
         </div>
     </div>
-    <p class="help">Вкажіть шлях без домену, query-параметрів і фрагмента.</p>
+    <p class="help">Шлях без домену. Параметр шляху займає весь сегмент: <code>{barcode}</code>; query-параметри
+        оголошуються як <code>?parcelLockerId={parcelLockerId}</code>. Параметри можна підставити в тіло відповіді, а
+        їхні значення видно в журналі запитів.</p>
     <label class="toggle" for="enabled">
         <InputCheckbox id="enabled" @bind-Value="Draft.IsEnabled" @bind-Value:after="Changed.InvokeAsync"/>
         <span><strong>Вебхук активний</strong><small>Вимкнений вебхук не обробляє запити.</small></span></label>
+</div>
+<div class="form-section auth-section">
+    <h3>Автентифікація</h3>
+    <label for="auth-type">Тип</label>
+    <InputSelect id="auth-type" @bind-Value="Draft.AuthenticationType" @bind-Value:after="Changed.InvokeAsync">
+        <option value="@WebhookAuthenticationType.None">Без автентифікації</option>
+        <option value="@WebhookAuthenticationType.Bearer">Bearer-токен</option>
+    </InputSelect>
+    @if (Draft.AuthenticationType == WebhookAuthenticationType.Bearer)
+    {
+        <label for="bearer-token" class="spaced">Токен</label>
+        <div class="secret-field">
+            <InputText id="bearer-token" type="@(showToken ? "text" : "password")" autocomplete="off"
+                       @bind-Value="Draft.BearerToken" @bind-Value:after="Changed.InvokeAsync"/>
+            <button type="button" class="secondary" @onclick="() => showToken = !showToken">
+                @(showToken ? "Сховати" : "Показати")
+            </button>
+        </div>
+        <p class="help">Запит має містити заголовок <code>Authorization: Bearer &lt;токен&gt;</code>, інакше
+            відповідь — 401.</p>
+    }
 </div>

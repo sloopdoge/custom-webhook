@@ -22,6 +22,7 @@ public class WebhooksController(
         var rawBody = "";
         var statusCode = 500;
         var responseBody = JsonSerializer.Serialize(new { error = "Internal server error." });
+        WebhookExecutionResult? execution = null;
         var headers = WebhookRequestLogStore.Limit(string.Join("\n", Request.Headers.Select(header =>
             $"{header.Key}: {(IsSensitiveHeader(header.Key) ? "[приховано]" : WebhookRequestLogStore.Limit(header.Value.ToString()))}")));
         try
@@ -29,7 +30,7 @@ public class WebhooksController(
             using var reader = new StreamReader(Request.Body, Encoding.UTF8,
                 detectEncodingFromByteOrderMarks: true, leaveOpen: true);
             rawBody = await reader.ReadToEndAsync(cancellationToken);
-            var result = await HandleCore(path, rawBody, cancellationToken);
+            (var result, execution) = await HandleCore(path, rawBody, cancellationToken);
             statusCode = result switch
             {
                 ObjectResult value => value.StatusCode ?? 200,
@@ -54,7 +55,7 @@ public class WebhooksController(
         {
             requestLogs.Add(new(Guid.NewGuid(), timestamp, Request.Method, Request.Path.Value ?? "/",
                 Request.QueryString.Value ?? "", headers, rawBody, statusCode, responseBody,
-                stopwatch.Elapsed.TotalMilliseconds));
+                stopwatch.Elapsed.TotalMilliseconds, execution?.WebhookId, execution?.Parameters));
         }
     }
 
@@ -63,40 +64,44 @@ public class WebhooksController(
         name.Equals("Cookie", StringComparison.OrdinalIgnoreCase) ||
         name.Equals("X-Api-Key", StringComparison.OrdinalIgnoreCase);
 
-    private async Task<IActionResult> HandleCore(string? path, string rawBody, CancellationToken cancellationToken)
+    private async Task<(IActionResult Result, WebhookExecutionResult Execution)> HandleCore(string? path,
+        string rawBody, CancellationToken cancellationToken)
     {
         logger.LogInformation("Received webhook {Method} {Path}", Request.Method, Request.Path);
 
         // GET and requests without a body are evaluated as JSON null.
-        JsonElement body;
-        try
+        var body = JsonSerializer.SerializeToElement<object?>(null);
+        WebhookExecutionResult? bodyError = null;
+        if (Request.ContentLength != 0 &&
+            (Request.ContentLength is not null || Request.Headers.ContainsKey("Transfer-Encoding")))
         {
-            if (Request.ContentLength == 0 ||
-                (Request.ContentLength is null && !Request.Headers.ContainsKey("Transfer-Encoding")))
-            {
-                body = JsonSerializer.SerializeToElement<object?>(null);
-            }
+            if (!Request.HasJsonContentType())
+                bodyError = new(415, null, "Content-Type must be application/json.");
             else
-            {
-                if (!Request.HasJsonContentType())
-                    return StatusCode(415, new { error = "Content-Type must be application/json." });
-                using var document = JsonDocument.Parse(rawBody);
-                body = document.RootElement.Clone();
-            }
-        }
-        catch (JsonException)
-        {
-            return BadRequest(new { error = "Invalid JSON body." });
+                try
+                {
+                    using var document = JsonDocument.Parse(rawBody);
+                    body = document.RootElement.Clone();
+                }
+                catch (JsonException)
+                {
+                    bodyError = new(400, null, "Invalid JSON body.");
+                }
         }
 
-        var result = await executionService.ExecuteAsync("/" + path, Request.Method, body, cancellationToken);
-        if (result.Error is not null) return StatusCode(result.StatusCode, new { error = result.Error });
+        var query = Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString(), StringComparer.OrdinalIgnoreCase);
+        var request = new WebhookRequest("/" + path, Request.Method, query, Request.Headers.Authorization.ToString(),
+            body, bodyError);
+        var execution = await executionService.ExecuteAsync(request, cancellationToken);
+        if (execution.BearerChallenge) Response.Headers.WWWAuthenticate = "Bearer";
+        if (execution.Error is not null)
+            return (StatusCode(execution.StatusCode, new { error = execution.Error }), execution);
 
-        return new ContentResult
+        return (new ContentResult
         {
-            Content = result.ResponseJson,
+            Content = execution.ResponseJson,
             ContentType = "application/json",
-            StatusCode = result.StatusCode
-        };
+            StatusCode = execution.StatusCode
+        }, execution);
     }
 }
